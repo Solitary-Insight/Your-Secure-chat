@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "369665000774",
+    "firebase_url": "https://the-insight-circle-default-rtdb.firebaseio.com",
+    "project_id": "the-insight-circle",
+    "storage_bucket": "the-insight-circle.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:369665000774:android:975d2daae6654863c35147",
+        "android_client_info": {
+          "package_name": "com.example.prod"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLvBdCokdScaS21rtofj8O7Qnl1W8yJSM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

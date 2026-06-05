@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/foreground"
+    android:padding="16dp">
+
+    <!-- Card Container -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/card_container"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="4dp"
+        app:cardBackgroundColor="@android:color/system_accent2_900"
+        app:layout_constraintWidth_max="400dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- Header Section -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginBottom="16dp">
+
+                <!-- Shield Icon in Circle -->
+                <ImageView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:background="@drawable/circle_primary_background"
+                    android:contentDescription="Shield Icon"
+                    android:padding="16dp"
+                    android:src="@drawable/security"
+                    android:id="@+id/iv_logo"
+                    android:tint="@color/primary_foreground"
+                    android:layout_marginBottom="16dp" />
+
+                <!-- Title and Description -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+
+                    android:text="Welcome to SecureChat"
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/primary_foreground" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Enter a username to start anonymous messaging"
+                    android:textSize="14sp"
+                    android:textColor="@color/muted_foreground"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- Form Section -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="16dp">
+
+                <!-- Username Input with User Icon -->
+                <EditText
+                    android:id="@+id/username_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Choose a username"
+                    android:textSize="16sp"
+                    android:textColorHint="@color/muted_foreground"
+                    android:paddingStart="40dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
+                    android:background="@drawable/input_background"
+                    android:maxLength="20"
+                    android:singleLine="true"
+                    android:inputType="text"
+                    android:textColor="@color/primary_foreground"
+                    app:drawableStartCompat="@drawable/ic_user"
+                    app:drawableTint="@color/white"
+                    android:drawablePadding="8dp" />
+
+                <!-- Password Field with Eye Toggle -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/input_background"
+                    android:paddingStart="40dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
+                    android:layout_marginTop="12dp">
+
+                    <EditText
+                        android:id="@+id/password_input"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="Enter password"
+                        android:inputType="textPassword"
+                        android:singleLine="true"
+                        android:maxLength="30"
+                        android:textSize="16sp"
+                        android:textColor="@color/primary_foreground"
+                        android:textColorHint="@color/muted_foreground"
+                        android:background="@android:color/transparent"
+                        android:drawablePadding="8dp"
+                        app:drawableStartCompat="@drawable/ic_lock"
+                        app:drawableTint="@color/white"/>
+
+                    <ImageView
+                        android:id="@+id/toggle_password"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_eye_off"
+                        android:tint="@color/primary_foreground"
+                        android:contentDescription="Toggle password visibility"/>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Your username will be visible to other users"
+                    android:textSize="12sp"
+                    android:textColor="@color/muted_foreground"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- Submit Button -->
+            <Button
+                android:id="@+id/login_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Enter SecureChat"
+                android:textSize="16sp"
+                android:backgroundTint="@color/primary"
+                android:textColor="@color/primary_foreground"
+                android:enabled="false" />
+
+            <!-- Footer Text -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No registration required • Messages are encrypted"
+                android:textSize="12sp"
+                android:textColor="@color/muted_foreground"
+                android:gravity="center"
+                android:layout_marginTop="24dp" />
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+</androidx.constraintlayout.widget.ConstraintLayout>

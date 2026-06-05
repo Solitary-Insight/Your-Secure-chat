@@ -1,0 +1,846 @@
+package com.example.prod
+
+import ChatDBHelper
+import android.content.Intent
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.media.PlaybackParams
+import android.os.Bundle
+import android.util.Log
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
+import androidx.core.widget.addTextChangedListener
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.prod.Adapters.MessageAdapter
+import com.example.prod.Controllers.CallManager
+import com.example.prod.Models.Call
+import com.example.prod.Models.CallInfo
+import com.example.prod.Models.CallStatus
+import com.example.prod.Models.Message
+import com.example.prod.Sockets.MessagingSocketManager
+import com.example.prod.Utils.App
+import com.example.prod.Utils.PrefsHelper
+import com.example.prod.security.TextualEncryptionManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.firebase.Firebase
+import com.google.firebase.database.ChildEventListener
+import com.google.firebase.database.database
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.*
+
+
+
+class ChatActivity : AppCompatActivity() {
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var messageEditText: EditText
+    private lateinit var sendButton: Button
+    private lateinit var backButton: ImageButton
+    private lateinit var usernameTextView: TextView
+    private lateinit var statusTextView: TextView
+    private lateinit var encryptionStatusCard: CardView
+    private lateinit var encryptionStatusText: TextView
+    private lateinit var setKeyButton: Button
+    private lateinit var encryptionIcon: ImageView
+    private lateinit var lockIcon: ImageView
+    private lateinit var callButton: ImageButton
+    private lateinit var videoCallButton: ImageButton
+    private lateinit var moreOptionsButton: ImageButton
+    private lateinit var attachmentButton: ImageButton
+    private lateinit var inputLockIcon: ImageView
+
+    private var mediaRecorder: MediaRecorder? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var audioFilePath: String = ""
+
+
+    private lateinit var recordButton: Button
+    private lateinit var recordingLayout: LinearLayout // You'll create this in XML to show "Recording... 00:01"
+    private var isRecording = false
+
+    private var FIRST_MESSAGE:String?=null
+
+//    private lateinit var database: ChatDatabase
+//    private lateinit var messageDao: MessageDao
+
+    private lateinit var dbHelper: ChatDBHelper
+    private val messages = mutableListOf<Message>()
+    private lateinit var messageAdapter: MessageAdapter
+    private var isKeySet = false
+    private var encryptionKey = ""
+    private var currentUsername = "CurrentUser" // Replace with actual user
+    private lateinit var roomId: String
+    private lateinit var partnerUsername: String
+    private lateinit var repo: MessageRepository
+    private var childListener: ChildEventListener? = null
+    private lateinit var  socketManager : MessagingSocketManager ;
+
+    private var secondsElapsed = 0
+    private val timerHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private lateinit var normalInputLayout: LinearLayout
+    private lateinit var recordingTimer: TextView
+    private lateinit var recordingDot: ImageView
+    private lateinit var headerCard: CardView
+
+    private val timerRunnable = object : Runnable {
+        override fun run() {
+            secondsElapsed++
+            val mins = secondsElapsed / 60
+            val secs = secondsElapsed % 60
+            recordingTimer.text = String.format("%02d:%02d", mins, secs)
+
+            // Blink the red dot for visual feedback
+            recordingDot.visibility = if (recordingDot.visibility == View.VISIBLE) View.INVISIBLE else View.VISIBLE
+            timerHandler.postDelayed(this, 1000)
+        }
+    }
+
+    private fun startTimer() {
+        secondsElapsed = 0
+        recordingTimer.text = "00:00"
+        recordingDot.visibility = View.VISIBLE
+        timerHandler.postDelayed(timerRunnable, 1000)
+    }
+
+    private fun stopTimer() {
+        timerHandler.removeCallbacks(timerRunnable)
+        recordingDot.visibility = View.VISIBLE
+    }
+
+    private fun startAudioRecording() {
+        // Create file path in app's internal cache
+        audioFilePath = "${externalCacheDir?.absolutePath}/recording_${System.currentTimeMillis()}.mp3"
+
+        mediaRecorder = MediaRecorder().apply {
+            setAudioSource(MediaRecorder.AudioSource.MIC)
+            setOutputFormat(MediaRecorder.OutputFormat.MPEG_4) // Container
+            setAudioEncoder(MediaRecorder.AudioEncoder.AAC)   // Encoder (best for MP3-like behavior)
+            setOutputFile(audioFilePath)
+
+            try {
+                prepare()
+                start()
+                isRecording = true
+            } catch (e: Exception) {
+                Log.e("AudioRecord", "Recording failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun stopAndPlayAudio() {
+        try {
+            mediaRecorder?.apply {
+                stop()
+                release()
+            }
+            mediaRecorder = null
+            isRecording = false
+
+            // SIMPLY PLAY SOUND FOR NOW
+            playRecordedAudio()
+
+        } catch (e: Exception) {
+            Log.e("AudioRecord", "Stop failed: ${e.message}")
+        }
+    }
+
+    private fun playRecordedAudio() {
+        mediaPlayer = MediaPlayer().apply {
+            try {
+                setDataSource(audioFilePath)
+                prepare()
+                start()
+                Toast.makeText(this@ChatActivity, "Playing Recording...", Toast.LENGTH_SHORT).show()
+
+                // Auto-release when done
+                setOnCompletionListener {
+                    it.release()
+                    mediaPlayer = null
+                }
+            } catch (e: Exception) {
+                Log.e("AudioPlayer", "Playback failed")
+            }
+        }
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun setupRecordTouchListener() {
+        recordButton.setOnTouchListener { v, event ->
+            when (event.action) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    // 1. Swap Layouts and Hide Header/Encryption
+                    normalInputLayout.visibility = View.GONE
+                    recordingLayout.visibility = View.VISIBLE
+                    headerCard.visibility = View.GONE
+                    encryptionStatusCard.visibility = View.GONE
+
+                    // 2. Animate Button (WhatsApp style pop)
+                    v.animate().scaleX(1.4f).scaleY(1.4f).setDuration(200).start()
+
+                    // 3. Start Recording & Timer
+                    startTimer()
+                    startAudioRecording()
+                    true
+                }
+
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    // 1. Check for "Slide to Cancel" threshold
+                    if (event.x < -200) {
+                        // Cancel logic
+                        mediaRecorder?.stop()
+                        mediaRecorder?.release()
+                        mediaRecorder = null
+                        Toast.makeText(this, "Cancelled", Toast.LENGTH_SHORT).show()
+                        // Inside setupRecordTouchListener() -> ACTION_UP
+                    } else {
+                        // stopAndPlayAudio() <- Remove this old call
+                        stopRecordingOnly() // Stop the recorder but don't play yet
+                        showVoiceReviewDialog(audioFilePath) // Pass the actual path here
+                    }
+
+                    // 2. Restore UI
+                    normalInputLayout.visibility = View.VISIBLE
+                    recordingLayout.visibility = View.GONE
+                    headerCard.visibility = View.VISIBLE
+                    if (!isKeySet) encryptionStatusCard.visibility = View.VISIBLE
+
+                    // 3. Reset Button Scale
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(200).start()
+
+                    stopTimer()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+    private fun stopRecordingOnly() {
+        try {
+            mediaRecorder?.apply {
+                stop()
+                release()
+            }
+            mediaRecorder = null
+            isRecording = false
+            stopTimer()
+        } catch (e: Exception) {
+            Log.e("AudioRecord", "Stop failed: ${e.message}")
+        }
+    }
+
+
+        override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_chat)
+
+        // Initialize views
+        recyclerView = findViewById(R.id.messages_recycler_view)
+        messageEditText = findViewById(R.id.message_input)
+        sendButton = findViewById(R.id.send_button)
+        backButton = findViewById(R.id.back_button)
+        usernameTextView = findViewById(R.id.username_text)
+        statusTextView = findViewById(R.id.status_text)
+        encryptionStatusCard = findViewById(R.id.encryption_status_card)
+        encryptionStatusText = findViewById(R.id.encryption_status_text)
+        setKeyButton = findViewById(R.id.set_key_button)
+        encryptionIcon = findViewById(R.id.encryption_icon)
+        lockIcon = findViewById(R.id.lock_icon)
+        callButton = findViewById(R.id.call_button)
+        videoCallButton = findViewById(R.id.video_call_button)
+        moreOptionsButton = findViewById(R.id.more_options_button)
+        attachmentButton = findViewById(R.id.attachment_button)
+        inputLockIcon = findViewById(R.id.input_lock_icon)
+
+// Inside onCreate
+            headerCard = findViewById(R.id.header_card)
+            normalInputLayout = findViewById(R.id.normal_input_layout)
+            recordingLayout = findViewById(R.id.recording_layout) // FIX: Point to the layout, not the button
+            recordingTimer = findViewById(R.id.recording_timer)
+            recordingDot = findViewById(R.id.recording_dot)
+            recordButton = findViewById(R.id.record_button) // Ensure this is initialized
+
+// Ensure setupRecordTouchListener is called AFTER all views are found
+            setupRecordTouchListener()
+
+// Call the touch listener setup
+            setupRecordTouchListener()
+
+//            record button
+
+
+
+        // Load intent data
+        roomId = intent.getStringExtra("ROOM_ID") ?: ""
+        currentUsername = intent.getStringExtra("IAM") ?: "GUEST"
+        partnerUsername = intent.getStringExtra("PARTNER_USERNAME") ?: "Unknown"
+            FIRST_MESSAGE=intent.getStringExtra("NEW_MESSAGE")?:null
+
+        listenToPartnerActivity(partnerUsername)
+            CallManager.initPartner(partnerUsername)
+
+
+         dbHelper = ChatDBHelper(this)
+
+
+        // Setup UI
+        usernameTextView.text = partnerUsername
+        statusTextView.text = ""
+        updateEncryptionStatus(encryptionKey)
+
+        // Setup RecyclerView
+        messageAdapter = MessageAdapter(messages, currentUsername,roomId)
+        recyclerView.apply {
+            layoutManager = LinearLayoutManager(this@ChatActivity).apply { stackFromEnd = true }
+            adapter = messageAdapter
+        }
+
+
+
+            val localHistory = dbHelper.getMessagesByRoom(roomId)
+            if (localHistory.isNotEmpty()) {
+                messages.addAll(localHistory)
+                messageAdapter.notifyDataSetChanged()
+                scrollToBottom()
+            }
+        InitMessagingSocket()
+        handleRemoteMessages()
+
+
+
+
+
+        scrollToBottom()
+
+        // Setup listeners
+        backButton.setOnClickListener { finish() }
+
+        sendButton.setOnClickListener {
+            var messageText = messageEditText.text.toString().trim()
+            if (messageText.isNotEmpty()) {
+                var isEncrypted=false;
+                if(isKeySet){
+                    // Encrypt once and store result
+                    val originalText = messageText
+                     messageText = TextualEncryptionManager.encrypt(originalText, encryptionKey)
+
+                    isEncrypted=true
+
+                }
+                val newMessage = Message(
+                    roomId=roomId,
+                    id = UUID.randomUUID().toString(),
+                    text = messageText,
+                    sender = currentUsername,
+                    timestamp = System.currentTimeMillis(),
+                    isEncrypted = isEncrypted,
+                    isDecrypted = false
+                )
+
+
+                socketManager.sendMessage(roomId, partnerUsername, newMessage)
+                Thread {
+                    dbHelper.saveMessage(newMessage)
+                }.start()
+
+                runOnUiThread {
+                    messages.add(newMessage)
+                    messageAdapter.notifyItemInserted(messages.size - 1)
+                    messageEditText.text.clear()
+                    scrollToBottom()
+                }
+
+            }
+        }
+
+
+
+        messageEditText.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                sendButton.performClick()
+                true
+            } else false
+        }
+            messageEditText.addTextChangedListener {
+                val text = it.toString().trim()
+                if (text.isNotEmpty()) {
+                    sendButton.visibility = View.VISIBLE
+                    recordButton.visibility = View.GONE
+                } else {
+                    sendButton.visibility = View.GONE
+                    recordButton.visibility = View.VISIBLE
+                }
+            }
+        setKeyButton.setOnClickListener { showKeySetupDialog() }
+
+        callButton.setOnClickListener {
+//            if (!isKeySet) showKeySetupDialog() else startCall("audio")
+             startCall("audio")
+        }
+
+        videoCallButton.setOnClickListener {
+            if (!isKeySet) showKeySetupDialog() else startCall("video")
+        }
+
+        moreOptionsButton.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("More Options")
+                .setMessage("Additional options would be shown here.")
+                .setPositiveButton("OK", null)
+                .show()
+        }
+
+        attachmentButton.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Attachment")
+                .setMessage("Attachment functionality would be implemented here.")
+                .setPositiveButton("OK", null)
+                .show()
+        }
+
+        // Simulate incoming call
+        recyclerView.postDelayed({
+            if (Math.random() > 0.7) {
+                showIncomingCallDialog()
+            }
+        }, 10000)
+
+
+
+
+            if(FIRST_MESSAGE!=null){
+                var isEncrypted=false;
+                if(isKeySet){
+                    // Encrypt once and store result
+                    val originalText = FIRST_MESSAGE!!
+                    FIRST_MESSAGE = TextualEncryptionManager.encrypt(originalText, encryptionKey)
+
+                    isEncrypted=true
+
+                }
+                val newMessage = Message(
+                    id = UUID.randomUUID().toString(),
+                    text = FIRST_MESSAGE!!,
+                    sender = currentUsername,
+                    timestamp = System.currentTimeMillis(),
+                    isEncrypted = isEncrypted,
+                    isDecrypted = false
+                )
+
+
+                socketManager.sendMessage(roomId, partnerUsername, newMessage)
+
+                messages.add(newMessage)
+                messageAdapter.notifyItemInserted(messages.size - 1)
+                messageEditText.text.clear()
+                scrollToBottom()
+            }
+    }
+
+    private fun InitMessagingSocket() {
+        val prefsHelper = PrefsHelper()
+        var username = prefsHelper.getUserName(baseContext).toString()
+
+
+         socketManager = MessagingSocketManager(username,baseContext)
+
+        socketManager.onConnected = {
+            socketManager.joinRoom(roomId)
+
+        }
+
+        socketManager.onMessageReceived = { msg ->
+            runOnUiThread {
+                // 1. SAVE TO DATABASE IMMEDIATELY
+                msg.roomId=roomId
+                dbHelper.saveMessage(msg)
+
+                // 2. UPDATE UI
+                messages.add(msg)
+                messageAdapter.notifyItemInserted(messages.size - 1)
+                scrollToBottom()
+                Log.d("App", "📩 Received & Saved: ${msg.text}")
+            }
+        }
+
+        socketManager.connect()
+
+    }
+    private fun sendVoiceMessage(path: String, encrypt: Boolean) {
+//       latter
+    }
+    private fun listenToPartnerActivity(username: String) {
+        val userRepo = UserRepository(username)
+
+        userRepo.loadUserOnce(
+            onUserLoaded = { user ->
+                if (user != null) {
+                    statusTextView.text = if (user.online) "Online" else "last seen at ${App.formatTimestamp(user.lastSeen!!.toLong())}"
+
+                    Log.d("UserRepo", "Initial load: ${user.name}, online=${user.online}")
+                } else {
+                    Log.d("UserRepo", "User not found ${username}")
+                }
+            },
+            onError = { error -> Log.e("UserRepo", "Error: $error") }
+        )
+
+// ✅ Listen for continuous changes
+        userRepo.listenUserChanges(
+            onUserUpdated = { user ->
+                statusTextView.text = if (user.online) "Online" else  "last seen at ${App.formatTimestamp(user.lastSeen!!.toLong())}"
+                Log.d("UserRepo", "User updated: ${user.name}, online=${user.online}")
+            },
+            onUserDeleted = {
+                statusTextView.text = "User Deleted"
+                Log.d("UserRepo", "User deleted")
+            },
+            onError = { error -> Log.e("UserRepo", "Error: $error") }
+        )
+
+    }
+
+    private fun handleRemoteMessages() {
+        repo = MessageRepository(roomId)
+        childListener = repo.listenMessages(
+            onAdded = { msg, id ->
+                Log.d("FIRBASE_MSG", "📩 Incoming Message: msg: ${msg}, firebaseKey=$id")
+                msg.firebase_key=id
+
+                // Collect all current IDs for debug
+                val existingIds = messages.map { it.id }
+                Log.d("FIRBASE_MSG", "🔎 Existing IDs: $existingIds")
+
+                // Try to find if this message already exists
+                val found = messages.find { it.id == msg.id }
+                Log.d("FIRBASE_MSG", "✅ Match found? ${found != null}")
+
+                if (!msg.sender.equals(currentUsername) || found == null) {
+                    messages.add(msg)
+                    messageAdapter.notifyItemInserted(messages.size - 1)
+                    scrollToBottom()
+                    Log.d("FIRBASE_MSG", "📌 Added new message with id=${msg.id}")
+                }
+
+            },
+            onChanged = { msg, id ->
+                val index = messages.indexOfFirst { it.id == id }
+                if (index != -1) {
+                    messages[index] = msg
+                    messageAdapter.notifyItemChanged(index)
+                }
+            },
+            onRemoved = { id ->
+                val index = messages.indexOfFirst { it.id == id }
+                if (index != -1) {
+                    messages.removeAt(index)
+                    messageAdapter.notifyItemRemoved(index)
+                }
+            },
+            onMoved = { msg, id -> /* not needed in chat usually */ },
+            onError = { err -> Log.e("ChatActivity", "Listen error: $err") }
+        )
+
+    }
+
+
+    private fun scrollToBottom() {
+        if (messages.isNotEmpty()) {
+            recyclerView.scrollToPosition(messages.size - 1)
+        }
+    }
+
+
+    private fun updateEncryptionStatus(key: String) {
+        if (key.isNotEmpty()) {
+            // ... (existing decryption loop)
+            messageAdapter.setDecryptionKey(encryptionKey)
+        }
+
+        if (isKeySet) {
+            encryptionStatusCard.setCardBackgroundColor(ContextCompat.getColor(this, R.color.green_transparent))
+            encryptionStatusText.text = "End-to-end encryption enabled"
+            encryptionStatusText.setTextColor(ContextCompat.getColor(this, R.color.green))
+
+            // 🔥 MINIMAL CHANGE: Keep button visible but change text
+            setKeyButton.visibility = View.VISIBLE
+            setKeyButton.text = "Change Key"
+
+            encryptionIcon.setImageResource(R.drawable.ic_shield)
+            encryptionIcon.setColorFilter(ContextCompat.getColor(this, R.color.green))
+            // ... (rest of the icons)
+        } else {
+            // ... (existing "Not set" logic)
+            setKeyButton.text = "Set Key"
+        }
+    }
+
+    private fun showKeySetupDialog() {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_key_setup, null)
+        val keyInput = dialogView.findViewById<EditText>(R.id.key_input)
+        val descriptionText = dialogView.findViewById<TextView>(R.id.description_text)
+        val closeButton = dialogView.findViewById<ImageButton>(R.id.close_button)
+        val toggleVisibilityButton = dialogView.findViewById<ImageButton>(R.id.toggle_visibility_button)
+        val generateKeyButton = dialogView.findViewById<Button>(R.id.generate_key_button)
+        val cancelButton = dialogView.findViewById<Button>(R.id.cancel_button)
+        val submitButton = dialogView.findViewById<Button>(R.id.submit_button)
+
+        descriptionText.text = "Set up encryption for $partnerUsername"
+        var showKey = false
+        keyInput.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(dialogView)
+            .setBackground(ContextCompat.getDrawable(this, android.R.color.transparent))
+            .create()
+
+        closeButton.setOnClickListener { dialog.dismiss() }
+        cancelButton.setOnClickListener { dialog.dismiss() }
+        if (isKeySet) {
+            keyInput.setText(encryptionKey)
+        }
+        toggleVisibilityButton.setOnClickListener {
+            showKey = !showKey
+            keyInput.inputType = if (showKey) {
+                android.text.InputType.TYPE_CLASS_TEXT
+            } else {
+                android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            toggleVisibilityButton.setImageResource(
+                if (showKey) R.drawable.ic_eye_off else R.drawable.ic_eye
+            )
+            keyInput.setSelection(keyInput.text.length)
+        }
+
+        generateKeyButton.setOnClickListener {
+            val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+            val result = (1..16).map { chars.random() }.joinToString("")
+            keyInput.setText(result)
+        }
+
+        submitButton.setOnClickListener {
+            val key = keyInput.text.toString().trim()
+            if (key.isNotEmpty()) {
+                submitButton.isEnabled = false
+
+                dialogView.postDelayed({
+                    encryptionKey = key
+                    isKeySet = true
+
+                    // 🔥 MINIMAL CHANGE: Reset existing messages to "not decrypted"
+                    // so they re-process with the NEW key
+                    messages.forEach { it.isDecrypted = false }
+
+                    updateEncryptionStatus(key)
+                    messageAdapter.notifyDataSetChanged() // Refresh UI for new decryption
+                    dialog.dismiss()
+                }, 10)
+            }
+        }
+
+// 🔥 MINIMAL CHANGE: Allow the button to be enabled even if a key exists
+        keyInput.addTextChangedListener {
+            submitButton.isEnabled = it.toString().trim().isNotEmpty()
+        }
+
+        dialog.show()
+    }
+
+
+    private fun startCall(type: String) {
+        val currentUser = CallManager.CurrentUser
+        val partnerUser = CallManager.PartnerUser
+
+        if (currentUser == null) {
+            Toast.makeText(this, "Current user is null", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (partnerUser == null) {
+            Toast.makeText(this, "Partner user is null", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Prevent calling if partner is busy || bypassing
+//        if (partnerUser.callInfo != null || false) {
+//            Toast.makeText(this, "Partner busy in another call", Toast.LENGTH_SHORT).show()
+//            return
+//        }
+
+        // Firebase references
+        val db = Firebase.database
+        val callsRef = db.getReference("chats/calls")
+
+        val callerId = currentUser.uid
+        val calleeId = partnerUser.uid
+        val callId = callsRef.push().key ?: return
+
+        // Build call data
+        val callInfoCaller = CallInfo(callId, type, role = "caller", from = callerId , to = calleeId)
+        val callInfoCallee = CallInfo(callId, type,role="callee" , from = callerId , to = calleeId)
+        val newCall = Call(
+            callId = callId,
+            callerId = callerId,
+            key = encryptionKey,
+            calleeId = calleeId,
+            status = CallStatus.RINGING
+        )
+
+        // Updates for both users + calls
+        val updates = mapOf<String, Any?>(
+            "chats/users/$callerId/callInfo" to callInfoCaller,
+            "chats/users/$calleeId/callInfo" to callInfoCallee,
+            "chats/calls/$callId" to newCall
+        )
+
+        db.reference.updateChildren(updates).addOnSuccessListener {
+            Log.d("CALL_START", "✅ Call started with $calleeId [$type]")
+
+            // Save attributes locally (optional)
+            PrefsHelper().saveCallAttributes(
+                context = baseContext,
+                caller = callerId,
+                callee = calleeId,
+                chatroomKey = callId
+            )
+
+            // Launch correct call activity
+            val intent = if (type == "audio") {
+                Intent(this, AudioCallActivity::class.java)
+            } else {
+                Intent(this, VideoCallActivity::class.java)
+            }
+            intent.putExtra("CALL_ID", callId)
+            intent.putExtra("CALL_TYPE", type)
+            intent.putExtra("USER_ID", calleeId)
+            intent.putExtra("ROLE", "caller")
+            intent.putExtra("MY_ID", callerId)
+
+
+            startActivity(intent)
+
+        }.addOnFailureListener {
+            Toast.makeText(this, "❌ Failed to place the call", Toast.LENGTH_SHORT).show()
+            Log.e("CALL_START", "Failed: ${it.message}")
+        }
+    }
+
+
+    private fun showIncomingCallDialog() {
+//        MaterialAlertDialogBuilder(this)
+//            .setTitle("Incoming Video Call")
+//            .setMessage("From $partnerUsername")
+//            .setPositiveButton("Accept") { _, _ -> startCall("video") }
+//            .setNegativeButton("Decline") { dialog, _ -> dialog.dismiss() }
+//            .setNeutralButton("Set Key") { _, _ -> showKeySetupDialog() }
+//            .show()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        socketManager.disconnect()
+    }
+
+    override fun onBackPressed() {
+        super.onBackPressed()
+        CallManager.removePartner()
+
+        onDestroy()
+        finish()
+    }
+
+    private fun showVoiceReviewDialog(path: String) {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_voice_review, null)
+        val dialog = MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialog_Rounded)
+            .setView(dialogView)
+            .setCancelable(false)
+            .create()
+
+        val playBtn = dialogView.findViewById<ImageButton>(R.id.btn_play_preview)
+        val progressBar = dialogView.findViewById<ProgressBar>(R.id.playback_progress)
+        val chipGroup = dialogView.findViewById<com.google.android.material.chip.ChipGroup>(R.id.filter_chip_group)
+        val btnSend = dialogView.findViewById<Button>(R.id.btn_send_voice)
+        val btnDiscard = dialogView.findViewById<Button>(R.id.btn_discard)
+        val encryptSwitch = dialogView.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.switch_encrypt_voice)
+
+        encryptSwitch.isChecked = isKeySet
+
+        val progressHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        val updateProgressTask = object : Runnable {
+            override fun run() {
+                mediaPlayer?.let {
+                    if (it.isPlaying) {
+                        progressBar.progress = it.currentPosition
+                        progressHandler.postDelayed(this, 100)
+                    } else if (it.currentPosition >= it.duration - 100) {
+                        // Reset UI when finished
+                        playBtn.setImageResource(R.drawable.play_button)
+                        progressBar.progress = 0
+                    }
+                }
+            }
+        }
+
+        playBtn.setOnClickListener {
+            if (mediaPlayer?.isPlaying == true) {
+                mediaPlayer?.pause()
+                playBtn.setImageResource(R.drawable.play_button)
+            } else {
+                // Re-play with selected effects
+                playWithProfessionalEffects(path, chipGroup.checkedChipId)
+                progressBar.max = mediaPlayer?.duration ?: 0
+                playBtn.setImageResource(R.drawable.pause_button)
+                progressHandler.post(updateProgressTask)
+            }
+        }
+
+        btnDiscard.setOnClickListener {
+            mediaPlayer?.release()
+            mediaPlayer = null
+            java.io.File(path).delete()
+            dialog.dismiss()
+        }
+
+        btnSend.setOnClickListener {
+            mediaPlayer?.release()
+            mediaPlayer = null
+
+            // Final Sending Logic
+            val useEncryption = encryptSwitch.isChecked
+            sendVoiceMessage(path, useEncryption)
+
+            dialog.dismiss()
+        }
+
+        dialog.show()
+        // Make dialog window transparent to show rounded corners of dialog_rounded_bg
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+    }
+
+    private fun playWithProfessionalEffects(path: String, chipId: Int) {
+        mediaPlayer?.release()
+        mediaPlayer = MediaPlayer().apply {
+            setDataSource(path)
+            prepare()
+
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                val params = PlaybackParams()
+                when (chipId) {
+                    R.id.chip_robot -> { params.pitch = 0.5f; params.speed = 0.9f }
+                    R.id.chip_high -> { params.pitch = 1.7f }
+                    else -> { params.pitch = 1.0f }
+                }
+                playbackParams = params
+            }
+            start()
+        }
+    }
+
+}
+

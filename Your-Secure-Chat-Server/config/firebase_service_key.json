@@ -1,0 +1,14 @@
+{
+    "type": "service_account",
+    "project_id": "the-insight-circle",
+    "private_key_id": "032313b36a32e2937513a4b7adda34b06cb824e8",
+    "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCkvYtrWUZBM0Vk\nsHN9xJBsJrUU55UwQfekSGmuEfQ/p0xE80WNZ7B34b8yh/rRAUeemCVEdHoqW9Yg\nqBOGMk8Ausg27h5jGYW8QikpT5ZGBvBF9X5RedWtdb5FFfCFjCBmfGjLpClI9ekW\nt7i0h592zaxjQCPvis9KSp8K++bM2nuW48V8kM/LSC143wr5sbv0cBvS0VVaytES\nQrCQr2ifw2aDU03D9dZG70nQ4dLFAyjMPAw/cpurkLK4q4GQdHekDBfLjNd640I0\nXQmGdmxi7pz4MCqnCmdtkjCeWybLZqTwr11RKskXcVFefCVSetcaP0+BahFyi+Gi\nf3O/WVkBAgMBAAECggEACju3+GAgTBaKPfn0AqD+M6mn3/eOveOrJWpWHjkBSh7z\nTukpreH+BURhoxrtSqRgtYpP7lOp7w2rXHX0WIaxf6Maosbh3lgMhag6dFV8STdP\nH5ljUl5WFqNUwWfee/07WgJqZBP7eIvGAeJBt/0gu7mE9tlaIhwmSkAeZwlEyf7C\nytfFLfx5Zk1hxqaSQ9wrcVASR9s1v5N4DKFfYh313K+17NYVNYPeVk3u1yAeQKdS\nW+Kzor6KFyzz1xpzLaN9+UjgfQWP0zz/dX7BPHoBtZazm/4d7cUCTXe1Fy/8dxd3\ndIt7sB4oqLqieySEmW+L6epJQQ+wjXXOXhWhJ4YezQKBgQDfCns+L4RniAHbsyAM\nqvRJORJn3J2TrND2fLg6Lv43sDOcMbtT7TkEDY7sEoweQV0lXD22hD4WULlaX3wj\nc2EYaKlxBngOmIfWwzr4zt7jVrubKT+pB4XLKRBJJZTR6JGfmjiJZmjtylc2MXmL\nPg7fohYytyp0sPXQSOhfjTOjQwKBgQC9FZXdyBIrF0UOjC9/cZz7KNB90sSKOsJZ\n2s/yvCkMjFufBTB3YVQhAbUPw46HQJQHInQ1kdEMkq3nV7hvx0KPKdmkUuGLRUjT\nO2q2hvesSbyVmsNcVxRr0S2KuYpMpLUKnohrrkXNCJpgPHrKAAnId1SeDqtrYgsK\n4TsQmhO0awKBgADBalV1l786CLeTzcH9OkKdPOC5MJd1eGe9WGpqClZp9GLNEFNi\ndFT9LsTB81OO6R/dRiA+Jm+w6k/SDvuXwnZwtFI7sWBrR9qEYsjA+qROgOgvpZWO\n/vcHNpTo2a40WXnu7c4ZWLWlf9IhLMY5+ZbsV6LoV+55Qvvno1HfipM9AoGANZst\nBdd27yiFt34e6S64pqwHj+R1PAs0lmzmj5awvJH+V7MM7ot1YnYtcu6qNcYlMXCf\nKaDRd5MOIoxICcigIh5nSaMFtopJ/zjVJDJXfUzaXj+mK0O00mxXUQERKHF5si0H\n2B9sQpixy57Z4PLp0x+hqb3W83a0Ur1QFYDZHUkCgYEAlyV6I5mAGfJE9BSWuZRV\ny/wJLvYQBSvM0rWMbXqRl5YU2/kZ5a+hfnjDrSDtmImlLrwFH4SrSZvA6bg5T0hO\nL0VEabBQa3G+Crh6hotXZSB+tF76pDE919RsK3FDehojIV9O6idmYrUZkJkSUa5x\nUsqiIGgDycvZwEnonzqFZzM=\n-----END PRIVATE KEY-----\n",
+    "client_email": "firebase-adminsdk-fbsvc@the-insight-circle.iam.gserviceaccount.com",
+    "client_id": "113173534120636561192",
+    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+    "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40the-insight-circle.iam.gserviceaccount.com",
+    "universe_domain": "googleapis.com"
+  }
+  

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/foreground">
+
+    <!-- Header -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/header_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        app:cardBackgroundColor="@color/black"
+        app:cardCornerRadius="0dp"
+        app:cardElevation="2dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="12dp">
+
+            <!-- Left Section: Icon and Text -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/circle_primary_background"
+                    android:contentDescription="Shield Icon"
+                    android:padding="8dp"
+                    android:src="@drawable/security"
+                    app:tint="@color/primary_foreground"
+                    android:layout_marginEnd="12dp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SecureChat"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/primary_foreground" />
+
+                    <TextView
+                        android:id="@+id/username_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@Username"
+                        android:textSize="14sp"
+                        android:textColor="@color/muted_foreground" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Right Section: Action Buttons -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+
+
+                <ImageButton
+                    android:id="@+id/new_chat_button"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@null"
+                    android:contentDescription="New Chat"
+                    android:src="@drawable/ic_plus"
+                    android:padding="8dp"
+                    app:tint="@color/primary_foreground" />
+                <ImageButton
+                    android:id="@+id/settings_button"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@null"
+                    android:contentDescription="Settings"
+                    android:src="@drawable/ic_settings"
+                    android:padding="8dp"
+                    app:tint="@color/primary_foreground" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+
+    <!-- Search Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
+
+        <EditText
+            android:id="@+id/search_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Search chats..."
+            android:textColorHint="@color/muted_foreground"
+            android:textSize="16sp"
+            android:paddingStart="40dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:background="@drawable/input_background"
+            android:singleLine="true"
+            android:inputType="text"
+            android:drawableStart="@drawable/ic_search"
+            android:drawableTint="@color/muted_foreground"
+            android:drawablePadding="8dp" />
+    </LinearLayout>
+
+    <!-- Chat List and Empty State Container -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- Chat List -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/chat_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="16dp"
+            android:visibility="visible" />
+
+        <!-- Empty State -->
+        <LinearLayout
+            android:id="@+id/empty_state"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="48dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@drawable/ic_message_circle"
+                android:tint="@color/muted_foreground"
+                android:contentDescription="No Chats"
+                android:layout_marginBottom="16dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="No chats yet"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/foreground"
+                android:layout_marginBottom="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Start a new conversation to begin messaging"
+                android:textSize="14sp"
+                android:textColor="@color/muted_foreground"
+                android:layout_marginBottom="16dp" />
+
+            <Button
+                android:id="@+id/empty_new_chat_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="New Chat"
+                android:textSize="16sp"
+                android:backgroundTint="@color/primary"
+                android:textColor="@color/primary_foreground"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"
+                android:drawableStart="@drawable/ic_plus"
+                android:drawableTint="@color/primary_foreground"
+                android:drawablePadding="8dp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+

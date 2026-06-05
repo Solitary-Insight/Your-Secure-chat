@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/foreground"
+    android:padding="16dp"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <!-- Icon Container -->
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp">
+
+        <!-- Primary Circle with Shield Icon -->
+        <ImageView
+            android:id="@+id/shield_icon"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:background="@drawable/circle_primary_background"
+            android:contentDescription="Shield Icon"
+            android:padding="24dp"
+            android:src="@drawable/security"
+            android:tint="@color/primary_foreground" />
+
+        <!-- Accent Circle with MessageCircle Icon -->
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="end|top"
+            android:layout_marginEnd="4dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/circle_accent_background"
+            android:contentDescription="Message Icon"
+            android:padding="6dp"
+            android:src="@drawable/ic_message_circle"
+            android:tint="@color/foreground" />
+    </FrameLayout>
+
+    <!-- Text Section -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginBottom="12dp">
+
+        <!-- Title -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="SecureChat"
+            android:textSize="34sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary_foreground" />
+
+        <!-- Subtitle -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Anonymous • Encrypted • Secure"
+            android:textSize="18sp"
+            android:textColor="@color/muted_foreground"
+            android:layout_marginTop="6dp" />
+    </LinearLayout>
+
+    <!-- Bouncing Dots -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <View
+            android:id="@+id/dot1"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/circle_primary_background"
+            android:layout_marginEnd="6dp" />
+
+        <View
+            android:id="@+id/dot2"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/circle_primary_background"
+            android:layout_marginEnd="6dp" />
+
+        <View
+            android:id="@+id/dot3"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/circle_primary_background" />
+    </LinearLayout>
+
+</LinearLayout>
